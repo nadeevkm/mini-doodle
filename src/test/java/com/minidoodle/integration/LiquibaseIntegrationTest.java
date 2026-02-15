@@ -19,4 +19,3 @@ class LiquibaseIntegrationTest extends AbstractPostgresIntegrationTest {
         assertThat(count).isGreaterThan(0);
     }
 }
-

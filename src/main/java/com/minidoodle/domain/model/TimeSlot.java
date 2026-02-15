@@ -1,5 +1,6 @@
 package com.minidoodle.domain.model;
 
+import com.minidoodle.api.dto.TimeSlotStatus;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.Objects;
@@ -102,4 +103,3 @@ public class TimeSlot {
         return Objects.hash(id);
     }
 }
-

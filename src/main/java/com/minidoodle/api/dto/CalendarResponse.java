@@ -3,8 +3,8 @@ package com.minidoodle.api.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
-@Schema(description = "Availability response")
-public record AvailabilityResponse(
+@Schema(description = "Calendar response")
+public record CalendarResponse(
         List<TimeSlotResponse> declaredFreeSlots,
         List<TimeSlotResponse> declaredBusySlots,
         List<UserEventResponse> userEvents,

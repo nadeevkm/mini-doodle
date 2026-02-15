@@ -13,8 +13,6 @@ import java.util.UUID;
 @Repository
 public interface UserEventRepository extends JpaRepository<UserEvent, UUID> {
 
-    List<UserEvent> findByUserId(UUID userId);
-
     @Query("SELECT ue FROM UserEvent ue WHERE ue.user.id = :userId AND ue.startTime < :endTime AND ue.endTime > :startTime")
     List<UserEvent> findOverlappingEvents(
         @Param("userId") UUID userId,
@@ -24,4 +22,3 @@ public interface UserEventRepository extends JpaRepository<UserEvent, UUID> {
 
     List<UserEvent> findByMeetingId(UUID meetingId);
 }
-

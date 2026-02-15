@@ -2,5 +2,5 @@ package com.minidoodle.domain.service;
 
 import java.time.Instant;
 
-public record IntervalWindow(Instant start, Instant end) {}
+public record Interval(Instant start, Instant end) {}
 

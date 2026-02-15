@@ -8,10 +8,11 @@ import java.util.List;
 import java.util.UUID;
 
 @Schema(description = "Create meeting request")
-public record MeetingCreateRequest(
+public record MeetingRequest(
         @NotNull UUID organizerId,
         @NotNull UUID organizerSlotId,
         @NotBlank String title,
         String description,
         @NotEmpty List<UUID> participantIds
 ) {}
+

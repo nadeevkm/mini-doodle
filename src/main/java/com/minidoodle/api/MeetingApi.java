@@ -1,6 +1,6 @@
 package com.minidoodle.api;
 
-import com.minidoodle.api.dto.MeetingCreateRequest;
+import com.minidoodle.api.dto.MeetingRequest;
 import com.minidoodle.api.dto.MeetingResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,7 +21,7 @@ public interface MeetingApi {
     @Operation(summary = "Create a meeting")
     @PostMapping("/meetings")
     ResponseEntity<MeetingResponse> createMeeting(
-            @Valid @RequestBody MeetingCreateRequest request);
+            @Valid @RequestBody MeetingRequest request);
 
     @Operation(summary = "Get a meeting")
     @GetMapping("/meetings/{meetingId}")
@@ -31,6 +31,6 @@ public interface MeetingApi {
     @Operation(summary = "Cancel a meeting")
     @DeleteMapping("/meetings/{meetingId}")
     ResponseEntity<Void> deleteMeeting(
-            @PathVariable UUID meetingId);
+            @PathVariable UUID meetingId,
+            @RequestBody UUID userId);
 }
-

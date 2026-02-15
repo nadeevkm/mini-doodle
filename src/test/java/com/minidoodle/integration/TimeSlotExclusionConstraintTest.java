@@ -1,7 +1,7 @@
 package com.minidoodle.integration;
 
+import com.minidoodle.api.dto.TimeSlotStatus;
 import com.minidoodle.domain.model.TimeSlot;
-import com.minidoodle.domain.model.TimeSlotStatus;
 import com.minidoodle.domain.model.User;
 import com.minidoodle.domain.repository.TimeSlotRepository;
 import com.minidoodle.domain.repository.UserRepository;
@@ -24,7 +24,7 @@ class TimeSlotExclusionConstraintTest extends AbstractPostgresIntegrationTest {
 
     @Test
     void overlappingSlotsForSameUserFail() {
-        User user = userRepository.save(new User(UUID.randomUUID(), "slot-user@example.com", "Slot User"));
+        User user = userRepository.save(new User(UUID.randomUUID(), uniqueEmail("slot-user"), "Slot User"));
         Instant start = Instant.parse("2026-02-15T10:00:00Z");
         Instant end = Instant.parse("2026-02-15T11:00:00Z");
 
@@ -37,4 +37,3 @@ class TimeSlotExclusionConstraintTest extends AbstractPostgresIntegrationTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }
-

@@ -1,8 +1,8 @@
 package com.minidoodle.integration;
 
+import com.minidoodle.api.dto.TimeSlotStatus;
 import com.minidoodle.domain.model.Meeting;
 import com.minidoodle.domain.model.TimeSlot;
-import com.minidoodle.domain.model.TimeSlotStatus;
 import com.minidoodle.domain.model.User;
 import com.minidoodle.domain.model.UserEvent;
 import com.minidoodle.domain.repository.MeetingRepository;
@@ -34,16 +34,18 @@ class UserEventExclusionConstraintTest extends AbstractPostgresIntegrationTest {
 
     @Test
     void overlappingUserEventsForSameUserFail() {
-        User user = userRepository.save(new User(UUID.randomUUID(), "event-user@example.com", "Event User"));
+        User targetUser = userRepository.save(new User(UUID.randomUUID(), uniqueEmail("event-user"), "Event User"));
+        User organizer1 = userRepository.save(new User(UUID.randomUUID(), uniqueEmail("organizer"), "Organizer One"));
+        User organizer2 = userRepository.save(new User(UUID.randomUUID(), uniqueEmail("organizer"), "Organizer Two"));
         Instant start = Instant.parse("2026-02-15T10:00:00Z");
         Instant end = Instant.parse("2026-02-15T11:00:00Z");
 
-        Meeting meeting1 = createMeeting(user, start, end);
-        UserEvent event1 = new UserEvent(UUID.randomUUID(), user, meeting1, start, end);
+        Meeting meeting1 = createMeeting(organizer1, start, end);
+        UserEvent event1 = new UserEvent(UUID.randomUUID(), targetUser, meeting1, start, end);
         userEventRepository.saveAndFlush(event1);
 
-        Meeting meeting2 = createMeeting(user, start.plusSeconds(900), end.plusSeconds(900));
-        UserEvent event2 = new UserEvent(UUID.randomUUID(), user, meeting2, start.plusSeconds(900), end.plusSeconds(900));
+        Meeting meeting2 = createMeeting(organizer2, start.plusSeconds(900), end.plusSeconds(900));
+        UserEvent event2 = new UserEvent(UUID.randomUUID(), targetUser, meeting2, start.plusSeconds(900), end.plusSeconds(900));
 
         assertThatThrownBy(() -> userEventRepository.saveAndFlush(event2))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -66,4 +68,3 @@ class UserEventExclusionConstraintTest extends AbstractPostgresIntegrationTest {
         return meetingRepository.saveAndFlush(meeting);
     }
 }
-

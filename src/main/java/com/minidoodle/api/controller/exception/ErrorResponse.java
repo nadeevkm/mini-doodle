@@ -1,4 +1,4 @@
-package com.minidoodle.api.dto;
+package com.minidoodle.api.controller.exception;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

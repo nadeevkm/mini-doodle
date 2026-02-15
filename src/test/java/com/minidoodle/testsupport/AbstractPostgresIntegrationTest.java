@@ -26,5 +26,8 @@ public abstract class AbstractPostgresIntegrationTest {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.datasource.driver-class-name", POSTGRES::getDriverClassName);
     }
-}
 
+    protected String uniqueEmail(String prefix) {
+        return prefix + "-" + java.util.UUID.randomUUID() + "@example.com";
+    }
+}

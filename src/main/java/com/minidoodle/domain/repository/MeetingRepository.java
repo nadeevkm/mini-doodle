@@ -13,16 +13,5 @@ import java.util.UUID;
 @Repository
 public interface MeetingRepository extends JpaRepository<Meeting, UUID> {
 
-    List<Meeting> findByOrganizerUserId(UUID userId);
-
-    @Query("SELECT m FROM Meeting m WHERE m.organizerUser.id = :userId AND m.startTime < :endTime AND m.endTime > :startTime")
-    List<Meeting> findOverlappingMeetings(
-        @Param("userId") UUID userId,
-        @Param("startTime") Instant startTime,
-        @Param("endTime") Instant endTime
-    );
-
-    @Query("SELECT m FROM Meeting m JOIN m.participants p WHERE p.id = :userId")
-    List<Meeting> findByParticipantId(@Param("userId") UUID userId);
 }
 
