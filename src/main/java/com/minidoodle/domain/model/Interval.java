@@ -1,4 +1,4 @@
-package com.minidoodle.domain.service;
+package com.minidoodle.domain.model;
 
 import java.time.Instant;
 

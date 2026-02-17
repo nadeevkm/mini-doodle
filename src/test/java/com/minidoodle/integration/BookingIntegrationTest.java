@@ -60,7 +60,13 @@ class BookingIntegrationTest extends AbstractPostgresIntegrationTest {
         Meeting meeting = meetingService.bookMeeting(request);
         UUID meetingId = meeting.getId();
 
-        assertThat(userEventRepository.findByMeetingId(meetingId)).hasSize(2);
+        assertThat(meeting.getParticipants())
+                .extracting(User::getId)
+                .containsExactlyInAnyOrder(organizer.getId(), participant.getId());
+
+        assertThat(userEventRepository.findByMeetingId(meetingId))
+                .extracting(event -> event.getUser().getId())
+                .containsExactlyInAnyOrder(organizer.getId(), participant.getId());
 
         TimeSlot updatedSlot = timeSlotRepository.findById(organizerSlot.getId()).orElseThrow();
         assertThat(updatedSlot.getStatus()).isEqualTo(TimeSlotStatus.BUSY);
@@ -212,7 +218,7 @@ class BookingIntegrationTest extends AbstractPostgresIntegrationTest {
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch latch = new CountDownLatch(1);
         AtomicInteger successCount = new AtomicInteger(0);
-        AtomicInteger busyCount = new AtomicInteger(0);
+        AtomicInteger failureCount = new AtomicInteger(0);
 
         Future<?> first = executor.submit(() -> {
             awaitLatch(latch);
@@ -220,11 +226,7 @@ class BookingIntegrationTest extends AbstractPostgresIntegrationTest {
                 meetingService.bookMeeting(request1);
                 successCount.incrementAndGet();
             } catch (ConflictException ex) {
-                if (ex.getMessage() != null && ex.getMessage().contains("Organizer slot is not available")) {
-                    busyCount.incrementAndGet();
-                } else {
-                    throw ex;
-                }
+                failureCount.incrementAndGet();
             }
         });
         Future<?> second = executor.submit(() -> {
@@ -233,11 +235,7 @@ class BookingIntegrationTest extends AbstractPostgresIntegrationTest {
                 meetingService.bookMeeting(request2);
                 successCount.incrementAndGet();
             } catch (ConflictException ex) {
-                if (ex.getMessage() != null && ex.getMessage().contains("Organizer slot is not available")) {
-                    busyCount.incrementAndGet();
-                } else {
-                    throw ex;
-                }
+                failureCount.incrementAndGet();
             }
         });
 
@@ -247,7 +245,7 @@ class BookingIntegrationTest extends AbstractPostgresIntegrationTest {
         executor.shutdownNow();
 
         assertThat(successCount.get()).isEqualTo(1);
-        assertThat(busyCount.get()).isEqualTo(1);
+        assertThat(failureCount.get()).isEqualTo(1);
 
         TimeSlot updatedSlot = timeSlotRepository.findById(organizerSlot.getId()).orElseThrow();
         assertThat(updatedSlot.getStatus()).isEqualTo(TimeSlotStatus.BUSY);

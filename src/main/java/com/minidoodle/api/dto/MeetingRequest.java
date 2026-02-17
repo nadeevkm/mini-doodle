@@ -13,6 +13,6 @@ public record MeetingRequest(
         @NotNull UUID organizerSlotId,
         @NotBlank String title,
         String description,
-        @NotEmpty List<UUID> participantIds
+        @NotNull @NotEmpty List<UUID> participantIds
 ) {}
 

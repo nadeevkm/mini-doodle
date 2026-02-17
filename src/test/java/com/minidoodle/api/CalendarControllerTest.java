@@ -2,12 +2,9 @@ package com.minidoodle.api;
 
 import com.minidoodle.api.controller.CalendarController;
 import com.minidoodle.api.dto.TimeSlotStatus;
-import com.minidoodle.domain.model.TimeSlot;
-import com.minidoodle.domain.model.User;
-import com.minidoodle.domain.model.UserEvent;
+import com.minidoodle.domain.model.*;
 import com.minidoodle.domain.service.CalendarService;
-import com.minidoodle.domain.service.UserCalendar;
-import com.minidoodle.domain.service.Interval;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -42,7 +39,7 @@ class CalendarControllerTest {
                 Instant.parse("2026-02-15T11:00:00Z"),
                 TimeSlotStatus.FREE,
                 null);
-        com.minidoodle.domain.model.Meeting meeting = new com.minidoodle.domain.model.Meeting(
+        Meeting meeting = new com.minidoodle.domain.model.Meeting(
                 UUID.randomUUID(),
                 user,
                 freeSlot.getId(),

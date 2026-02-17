@@ -34,10 +34,11 @@ public class RestExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorResponse("VALIDATION_ERROR", message));
     }
+
     /**
-     * Some exclusion constraints violations under concurrency may only be detected
-     * at transaction commit time, i.e., after the @Transactional service method returns. In those rare
-     * cases the exception cannot be translated inside the service and must be intercepted here.
+     * Handle database integrity violations, including interval overlaps.
+     * Used mostly as a last resort to avoid 5xx,
+     * all known business logic exceptions are caught as ConflictException or NotFoundException and handled separately.
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {

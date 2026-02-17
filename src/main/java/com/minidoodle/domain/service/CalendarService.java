@@ -1,16 +1,21 @@
 package com.minidoodle.domain.service;
 
 import com.minidoodle.api.dto.TimeSlotStatus;
+import com.minidoodle.domain.model.Interval;
 import com.minidoodle.domain.model.TimeSlot;
+import com.minidoodle.domain.model.UserCalendar;
 import com.minidoodle.domain.model.UserEvent;
 import com.minidoodle.domain.repository.TimeSlotRepository;
 import com.minidoodle.domain.repository.UserEventRepository;
 import io.micrometer.core.annotation.Timed;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.stereotype.Service;
+import java.util.stream.Stream;
 
 @Service
 public class CalendarService {
@@ -25,28 +30,30 @@ public class CalendarService {
     }
 
     @Timed(value = "availability.query.duration", description = "Time spent querying a user's availability/calendar")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public UserCalendar getCalendar(UUID userId, Instant from, Instant to) {
-        List<TimeSlot> declaredFree = timeSlotRepository.findByUserIdAndStatusAndStartTimeLessThanAndEndTimeGreaterThan(
-                userId, TimeSlotStatus.FREE, to, from);
-        List<TimeSlot> declaredBusy = timeSlotRepository.findByUserIdAndStatusAndStartTimeLessThanAndEndTimeGreaterThan(
-                userId, TimeSlotStatus.BUSY, to, from);
+        List<TimeSlot> overlappingSlots = timeSlotRepository.findOverlappingSlots(userId, from, to);
         List<UserEvent> userEvents = userEventRepository.findOverlappingEvents(userId, from, to);
 
-        List<Interval> busyIntervals = new ArrayList<>();
-        for (TimeSlot slot : declaredBusy) {
-            busyIntervals.add(new Interval(slot.getStartTime(), slot.getEndTime()));
-        }
-        for (UserEvent event : userEvents) {
-            busyIntervals.add(new Interval(event.getStartTime(), event.getEndTime()));
-        }
+        List<TimeSlot> declaredFree = overlappingSlots.stream()
+                .filter(slot -> slot.getStatus() == TimeSlotStatus.FREE)
+                .toList();
+        List<TimeSlot> declaredBusy = overlappingSlots.stream()
+                .filter(slot -> slot.getStatus() == TimeSlotStatus.BUSY)
+                .toList();
 
-        List<Interval> freeIntervals = new ArrayList<>();
-        for (TimeSlot slot : declaredFree) {
-            freeIntervals.add(new Interval(slot.getStartTime(), slot.getEndTime()));
-        }
+        List<Interval> busyIntervals = Stream.concat(
+                        declaredBusy.stream().map(slot -> new Interval(slot.getStartTime(), slot.getEndTime())),
+                        userEvents.stream().map(event -> new Interval(event.getStartTime(), event.getEndTime()))
+                )
+                .toList();
 
-        List<Interval> mergedBusy = IntervalUtils.mergeBusyIntervals(busyIntervals);
-        List<Interval> effectiveFree = IntervalUtils.subtractBusyFromFree(freeIntervals, mergedBusy);
+        List<Interval> freeIntervals = declaredFree.stream()
+                .map(slot -> new Interval(slot.getStartTime(), slot.getEndTime()))
+                .toList();
+
+        List<Interval> mergedBusy = IntervalUtils.mergeOverlapping(busyIntervals);
+        List<Interval> effectiveFree = IntervalUtils.subtract(freeIntervals, mergedBusy);
 
         return new UserCalendar(declaredFree, declaredBusy, userEvents, effectiveFree);
     }

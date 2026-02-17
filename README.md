@@ -46,8 +46,8 @@ Seeded IDs (demo context):
 - Bob: `b0b22222-2222-2222-2222-222222222222`
 - Caleb: `ca1eb333-3333-3333-3333-333333333333`
 - Alice organizer slot (BUSY 10-11, but free coverage 10-12): `aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa`
-- Bob slot (FREE 10-11): `bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1`
-- Caleb slot (FREE 10-11): `cccccccc-cccc-cccc-cccc-ccccccccccc1`
+- Bob slot (FREE 10-11): `bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb`
+- Caleb slot (FREE 10-11): `cccccccc-cccc-cccc-cccc-cccccccccccc`
 - Seeded meeting: `99999999-9999-9999-9999-999999999999`
 
 To disable seeding, don't set `SPRING_LIQUIBASE_CONTEXTS` (default is no contexts).
@@ -87,11 +87,3 @@ curl -X DELETE "http://localhost:8080/meetings/99999999-9999-9999-9999-999999999
   -H "Content-Type: application/json" \
   -d '"a11ce111-1111-1111-1111-111111111111"'
 ```
-
-## Exclusion constraints and race conditions
-PostgreSQL exclusion constraints are used to prevent overlapping intervals at the database level (e.g., for user events / busy windows).
-
-In the codebase:
-- The DB enforces "no overlap" via exclusion constraints (e.g. `user_events_no_overlap`).
-- The booking flow also uses `SELECT ... FOR UPDATE` (pessimistic lock) on the organizer slot to serialize concurrent booking of the same slot.
-

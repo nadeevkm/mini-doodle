@@ -17,9 +17,12 @@ import java.util.UUID;
 @Repository
 public interface TimeSlotRepository extends JpaRepository<TimeSlot, UUID> {
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT ts FROM TimeSlot ts WHERE ts.id = :id")
-    Optional<TimeSlot> findByIdForUpdate(@Param("id") UUID id);
+    @Query("SELECT ts FROM TimeSlot ts WHERE ts.user.id = :userId AND ts.startTime < :endTime AND ts.endTime > :startTime")
+    List<TimeSlot> findOverlappingSlots(
+            @Param("userId") UUID userId,
+            @Param("startTime") Instant startTime,
+            @Param("endTime") Instant endTime
+    );
 
     @Query("SELECT ts FROM TimeSlot ts WHERE ts.user.id = :userId AND ts.status = TimeSlotStatus.BUSY AND ts.startTime < :endTime AND ts.endTime > :startTime")
     List<TimeSlot> findOverlappingBusySlots(

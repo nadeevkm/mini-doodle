@@ -27,6 +27,7 @@ INSERT INTO meetings (id, organizer_user_id, organizer_slot_id, title, descripti
 
 -- Participants
 INSERT INTO meeting_participants (meeting_id, user_id) VALUES
+  ('99999999-9999-9999-9999-999999999999', 'a11ce111-1111-1111-1111-111111111111'),
   ('99999999-9999-9999-9999-999999999999', 'b0b22222-2222-2222-2222-222222222222'),
   ('99999999-9999-9999-9999-999999999999', 'ca1eb333-3333-3333-3333-333333333333');
 

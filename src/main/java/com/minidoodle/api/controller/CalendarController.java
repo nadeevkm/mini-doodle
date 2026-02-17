@@ -8,7 +8,7 @@ import com.minidoodle.api.dto.UserEventResponse;
 import com.minidoodle.domain.model.TimeSlot;
 import com.minidoodle.domain.model.UserEvent;
 import com.minidoodle.domain.service.CalendarService;
-import com.minidoodle.domain.service.UserCalendar;
+import com.minidoodle.domain.model.UserCalendar;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;

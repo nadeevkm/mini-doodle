@@ -11,7 +11,7 @@ import com.minidoodle.domain.model.UserEvent;
 import com.minidoodle.domain.repository.MeetingRepository;
 import com.minidoodle.domain.repository.TimeSlotRepository;
 import com.minidoodle.domain.repository.UserEventRepository;
-import com.minidoodle.domain.repository.UserRepository;
+import com.minidoodle.domain.repository.lock.LockProvider;
 import io.micrometer.core.annotation.Counted;
 import io.micrometer.core.annotation.Timed;
 import java.time.Instant;
@@ -19,7 +19,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,48 +28,48 @@ public class MeetingService {
     private final MeetingRepository meetingRepository;
     private final TimeSlotRepository timeSlotRepository;
     private final UserEventRepository userEventRepository;
-    private final UserRepository userRepository;
+    private final LockProvider lockProvider;
+    private final MeetingValidator meetingValidator;
 
     public MeetingService(MeetingRepository meetingRepository,
                           TimeSlotRepository timeSlotRepository,
                           UserEventRepository userEventRepository,
-                          UserRepository userRepository) {
+                          LockProvider lockProvider,
+                          MeetingValidator meetingValidator) {
         this.meetingRepository = meetingRepository;
         this.timeSlotRepository = timeSlotRepository;
         this.userEventRepository = userEventRepository;
-        this.userRepository = userRepository;
+        this.lockProvider = lockProvider;
+        this.meetingValidator = meetingValidator;
     }
 
     @Transactional
     @Timed(value = "meeting.booking.duration", description = "Time spent booking a meeting")
     @Counted(value = "meeting.booking.conflict", description = "Meeting booking conflicts", recordFailuresOnly = true)
     public Meeting bookMeeting(MeetingRequest request) {
-        TimeSlot organizerSlot = timeSlotRepository.findByIdForUpdate(request.organizerSlotId())
+        TimeSlot organizerSlot = timeSlotRepository.findById(request.organizerSlotId())
                 .orElseThrow(() -> new NotFoundException("Organizer slot not found"));
-
-        if (organizerSlot.getStatus() != TimeSlotStatus.FREE || organizerSlot.getMeetingId() != null) {
-            throw new ConflictException("Organizer slot is not available");
-        }
 
         User organizer = organizerSlot.getUser();
         Instant start = organizerSlot.getStartTime();
         Instant end = organizerSlot.getEndTime();
 
-        List<UUID> participantIds = request.participantIds() == null ? List.of() : request.participantIds();
-        validateUserCalendar(request.organizerId(), start, end);
-        for (UUID participantId : participantIds) {
-            validateUserCalendar(participantId, start, end);
-        }
+        Set<UUID> allParticipants = new HashSet<>(request.participantIds());
+        allParticipants.add(organizer.getId());
 
-        Set<User> participants = new HashSet<>(userRepository.findAllById(participantIds));
-        if (participants.size() != participantIds.size()) {
-            throw new NotFoundException("Participant not found");
-        }
+        lockProvider.lockUsersHourBuckets(allParticipants, start, end);
+
+        TimeSlot currentOrganizerSlot = timeSlotRepository.findById(request.organizerSlotId())
+                .orElseThrow(() -> new NotFoundException("Organizer slot not found"));
+
+        meetingValidator.validateCalendarsForBookMeeting(currentOrganizerSlot, allParticipants, start, end);
+
+        Set<User> participants = meetingValidator.validateParticipants(allParticipants);
 
         Meeting meeting = new Meeting(
                 UUID.randomUUID(),
                 organizer,
-                organizerSlot.getId(),
+                currentOrganizerSlot.getId(),
                 request.title(),
                 request.description(),
                 start,
@@ -79,41 +78,18 @@ public class MeetingService {
         );
         meeting.setParticipants(participants);
 
-        try {
-            meetingRepository.save(meeting);
-            organizerSlot.setStatus(TimeSlotStatus.BUSY);
-            organizerSlot.setMeetingId(meeting.getId());
-            timeSlotRepository.save(organizerSlot);
+        meetingRepository.save(meeting);
 
-            Set<User> attendees = new HashSet<>(participants);
-            attendees.add(organizer);
-            for (User attendee : attendees) {
-                UserEvent event = new UserEvent(UUID.randomUUID(), attendee, meeting, start, end);
-                userEventRepository.saveAndFlush(event);
-            }
+        currentOrganizerSlot.setStatus(TimeSlotStatus.BUSY);
+        currentOrganizerSlot.setMeetingId(meeting.getId());
+        timeSlotRepository.save(currentOrganizerSlot);
 
-            return meeting;
-        } catch (DataIntegrityViolationException ex) {
-            throw new ConflictException("Meeting conflicts with existing schedules", ex);
-        }
-    }
-
-    private void validateUserCalendar(UUID userId, Instant start, Instant end) {
-        boolean hasAvailableFreeInterval = timeSlotRepository
-                .hasAvailableFreeInterval(userId, start, end);
-        if (!hasAvailableFreeInterval) {
-            throw new ConflictException("User lacks free coverage");
+        for (User attendee : participants) {
+            UserEvent event = new UserEvent(UUID.randomUUID(), attendee, meeting, start, end);
+            userEventRepository.save(event);
         }
 
-        List<TimeSlot> busySlots = timeSlotRepository.findOverlappingBusySlots(userId, start, end);
-        if (!busySlots.isEmpty()) {
-            throw new ConflictException("User has a busy slot overlap");
-        }
-
-        List<UserEvent> overlaps = userEventRepository.findOverlappingEvents(userId, start, end);
-        if (!overlaps.isEmpty()) {
-            throw new ConflictException("User has a meeting conflict");
-        }
+        return meeting;
     }
 
     @Transactional(readOnly = true)

@@ -1,7 +1,5 @@
-package com.minidoodle.domain.service;
+package com.minidoodle.domain.model;
 
-import com.minidoodle.domain.model.TimeSlot;
-import com.minidoodle.domain.model.UserEvent;
 import java.util.List;
 
 public record UserCalendar(

@@ -5,7 +5,7 @@ spring:
   application:
     name: mini-doodle
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/minidoodle}
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/minidoodle?options=-c%20lock_timeout=200ms}
     username: ${DATABASE_USER:minidoodle}
     password: ${DATABASE_PASSWORD:minidoodle}
     driver-class-name: org.postgresql.Driver
