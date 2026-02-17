@@ -13,7 +13,7 @@
     <include file="db/changelog/005-create-meeting-participants-table.sql" relativeToChangelogFile="false"/>
     <include file="db/changelog/006-create-user-events-table.sql" relativeToChangelogFile="false"/>
     <include file="db/changelog/007-create-indexes.sql" relativeToChangelogFile="false"/>
+    <include file="db/changelog/008-seed-demo-data.sql" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>
-
 

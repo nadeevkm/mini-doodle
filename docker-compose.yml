@@ -16,4 +16,20 @@ services:
       timeout: 5s
       retries: 5
 
+  app:
+    build:
+      context: .
+    container_name: minidoodle-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_LIQUIBASE_CONTEXTS: demo
+      DATABASE_URL: jdbc:postgresql://postgres:5432/minidoodle
+      DATABASE_USER: minidoodle
+      DATABASE_PASSWORD: minidoodle
+    ports:
+      - "8080:8080"
 
+volumes:
+  postgres_data:

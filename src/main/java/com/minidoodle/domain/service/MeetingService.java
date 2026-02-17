@@ -12,6 +12,8 @@ import com.minidoodle.domain.repository.MeetingRepository;
 import com.minidoodle.domain.repository.TimeSlotRepository;
 import com.minidoodle.domain.repository.UserEventRepository;
 import com.minidoodle.domain.repository.UserRepository;
+import io.micrometer.core.annotation.Counted;
+import io.micrometer.core.annotation.Timed;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -40,6 +42,8 @@ public class MeetingService {
     }
 
     @Transactional
+    @Timed(value = "meeting.booking.duration", description = "Time spent booking a meeting")
+    @Counted(value = "meeting.booking.conflict", description = "Meeting booking conflicts", recordFailuresOnly = true)
     public Meeting bookMeeting(MeetingRequest request) {
         TimeSlot organizerSlot = timeSlotRepository.findByIdForUpdate(request.organizerSlotId())
                 .orElseThrow(() -> new NotFoundException("Organizer slot not found"));

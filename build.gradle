@@ -15,6 +15,11 @@ repositories {
 	mavenCentral()
 }
 
+// Enforce testcontainers version to work properly with latest docker versions
+ext {
+	set('testcontainers.version', '1.21.4')
+}
+
 dependencies {
 	// Spring Boot starters
 	implementation 'org.springframework.boot:spring-boot-starter-web'
@@ -34,9 +39,8 @@ dependencies {
 
 	// Testing
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testImplementation 'org.testcontainers:testcontainers:1.19.7'
-	testImplementation 'org.testcontainers:junit-jupiter:1.19.7'
-	testImplementation 'org.testcontainers:postgresql:1.19.7'
+	testImplementation "org.testcontainers:junit-jupiter"
+	testImplementation "org.testcontainers:postgresql"
 }
 
 tasks.named('test') {

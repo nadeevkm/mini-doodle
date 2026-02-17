@@ -5,6 +5,7 @@ import com.minidoodle.domain.model.TimeSlot;
 import com.minidoodle.domain.model.UserEvent;
 import com.minidoodle.domain.repository.TimeSlotRepository;
 import com.minidoodle.domain.repository.UserEventRepository;
+import io.micrometer.core.annotation.Timed;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,11 +18,13 @@ public class CalendarService {
     private final TimeSlotRepository timeSlotRepository;
     private final UserEventRepository userEventRepository;
 
-    public CalendarService(TimeSlotRepository timeSlotRepository, UserEventRepository userEventRepository) {
+    public CalendarService(TimeSlotRepository timeSlotRepository,
+                           UserEventRepository userEventRepository) {
         this.timeSlotRepository = timeSlotRepository;
         this.userEventRepository = userEventRepository;
     }
 
+    @Timed(value = "availability.query.duration", description = "Time spent querying a user's availability/calendar")
     public UserCalendar getCalendar(UUID userId, Instant from, Instant to) {
         List<TimeSlot> declaredFree = timeSlotRepository.findByUserIdAndStatusAndStartTimeLessThanAndEndTimeGreaterThan(
                 userId, TimeSlotStatus.FREE, to, from);
